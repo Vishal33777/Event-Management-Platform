@@ -31,6 +31,8 @@ app.get("/", (req, res) => {
 
 // API routes
 app.use("/api/auth", authRoutes);
+app.use("/api/events", require("./routes/eventRoutes"));
+app.use("/api/uploads", require("./routes/uploadRoutes"));
 
 // Error handling
 app.use(notFound);
