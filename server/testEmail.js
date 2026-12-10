@@ -25,7 +25,7 @@ const testEmail = async () => {
     const info = await transporter.sendMail({
       from: process.env.SMTP_FROM,
       to: process.env.SMTP_USER,
-      subject: "EventFlow Email Test",
+      subject: "AddonEvent Email Test",
       text: "Congratulations! Your email configuration is working.",
     });
 

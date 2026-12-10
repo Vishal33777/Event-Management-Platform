@@ -5,9 +5,122 @@ import { Link, useParams, useNavigate } from "react-router-dom";
 import api from "../services/api";
 
 import toast from "react-hot-toast";
+import {
+  CalendarDays,
+  CalendarCheck,
+  Users,
+  Plus,
+  ArrowUpRight,
+  Sparkles,
+  UploadCloud,
+  LoaderCircle,
+  Search,
+  CheckCircle2,
+  Ticket,
+} from "lucide-react";
 
-const btn = "primary-button",
-  panel = "bg-white border border-slate-200 rounded-xl p-5 space-y-4";
+const btn =
+    "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:shadow-lg hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed",
+  panel =
+    "min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4 shadow-sm",
+  inputStyle =
+    "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100 disabled:opacity-60";
+
+function PageHeader({ title, description, action }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-indigo-600">
+          AddonEvent / Workspace
+        </p>
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+          {title}
+        </h1>
+        <p className="mt-2 text-sm text-slate-500">{description}</p>
+      </div>
+      {action}
+    </div>
+  );
+}
+function Empty({ children }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/40 py-10 px-4 text-center text-sm text-slate-500">
+      <CalendarDays className="mx-auto mb-3 text-indigo-400" size={32} />
+      {children}
+    </div>
+  );
+}
+function Status({ children }) {
+  const color = ["published", "open", "active"].includes(children)
+    ? "bg-emerald-50 text-emerald-700"
+    : ["cancelled", "closed"].includes(children)
+      ? "bg-rose-50 text-rose-700"
+      : "bg-slate-100 text-slate-600";
+  return (
+    <span
+      className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ${color}`}
+    >
+      {children}
+    </span>
+  );
+}
+function EventCard({ event: e }) {
+  const percent =
+    e.capacity > 0
+      ? Math.min(
+          100,
+          Math.max(0, ((e.registeredCount || 0) / e.capacity) * 100),
+        )
+      : 0;
+  return (
+    <Link
+      to={"/dashboard/events/" + e._id}
+      className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+    >
+      <div className="relative h-40 overflow-hidden bg-gradient-to-br from-indigo-900 to-violet-600">
+        {e.banner ? (
+          <img
+            src={e.banner}
+            alt=""
+            className="h-full w-full object-cover transition group-hover:scale-105"
+          />
+        ) : (
+          <CalendarDays
+            size={48}
+            className="absolute inset-0 m-auto text-white/60"
+          />
+        )}
+        <div className="absolute right-3 top-3">
+          <Status>{e.status}</Status>
+        </div>
+      </div>
+      <div className="space-y-4 p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-bold text-lg text-slate-900 break-words">
+            {e.name}
+          </h3>
+          <ArrowUpRight size={19} className="shrink-0 text-indigo-500" />
+        </div>
+        <p className="flex items-center gap-2 text-sm text-slate-500">
+          <CalendarDays size={16} />
+          {new Date(e.eventDate).toLocaleDateString()}
+        </p>
+        <div className="flex justify-between text-xs text-slate-500">
+          <span>Registrations</span>
+          <span>
+            {e.registeredCount || 0}/{e.capacity}
+          </span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-indigo-50">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      </div>
+    </Link>
+  );
+}
 
 const err = (e) => toast.error(e.response?.data?.message || e.message);
 
@@ -62,8 +175,8 @@ const initial = {
 // Field
 function Field({ label, children }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-sm font-medium">{label}</span>
+    <label className="block min-w-0 space-y-2">
+      <span className="text-sm font-semibold text-slate-700">{label}</span>
       {children}
     </label>
   );
@@ -73,7 +186,7 @@ function Field({ label, children }) {
 function Input({ value, onChange, ...props }) {
   return (
     <input
-      className="form-input"
+      className={inputStyle}
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value)}
       {...props}
@@ -85,10 +198,16 @@ function Input({ value, onChange, ...props }) {
 function Upload({ onChange }) {
   const [busy, setBusy] = useState(false);
   return (
-    <label className="block text-sm">
+    <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-4 text-sm font-medium text-indigo-600 hover:bg-indigo-50">
+      {busy ? (
+        <LoaderCircle className="animate-spin" size={22} />
+      ) : (
+        <UploadCloud size={22} />
+      )}
       {busy ? "Uploading…" : "Upload image"}
       <input
         type="file"
+        className="w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-indigo-100 file:px-3 file:py-2 file:text-indigo-700"
         accept="image/png,image/jpeg,image/webp"
         disabled={busy}
         onChange={async (e) => {
@@ -134,94 +253,165 @@ function useLoad(path) {
 
 // Wait
 function Wait({ error }) {
-  return <p role="status">{error || "Loading…"}</p>;
+  return (
+    <div
+      role={error ? "alert" : "status"}
+      className="flex min-h-[240px] items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600"
+    >
+      {!error && <LoaderCircle className="animate-spin text-indigo-600" />}
+      {error || "Loading your workspace…"}
+    </div>
+  );
 }
 
 // Dashboard
 export function Dashboard() {
   const { data, error } = useLoad("/events/dashboard");
   if (!data) return <Wait error={error} />;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const day = (e) => {
+    const d = new Date(e.eventDate);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  };
+  const stats = [
+    ["Total events", data.total, CalendarDays, "bg-indigo-50 text-indigo-600"],
+    [
+      "Active events",
+      data.active,
+      CalendarCheck,
+      "bg-emerald-50 text-emerald-600",
+    ],
+    ["Registrations", data.registrations, Users, "bg-sky-50 text-sky-600"],
+  ];
   return (
-    <div className="space-y-5">
-      <div className="flex justify-between">
-        <h1 className="text-2xl font-bold">Organization dashboard</h1>
-        <Link className={btn} to="/dashboard/events/new">
-          Create event
-        </Link>
-      </div>
-      <div className="grid sm:grid-cols-3 gap-4">
-        {[
-          ["Total events", data.total],
-          ["Active events", data.active],
-          ["Registrations", data.registrations],
-        ].map(([k, v]) => (
-          <div className={panel} key={k}>
-            {k}
-            <div className="text-3xl font-bold">{v}</div>
+    <div className="space-y-7">
+      <PageHeader
+        title="Dashboard"
+        description="Monitor your events and registrations."
+        action={
+          <Link className={btn} to="/dashboard/events/new">
+            <Plus size={18} /> Create event
+          </Link>
+        }
+      />
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-indigo-700 to-violet-600 p-8 sm:p-10 text-white">
+        <div className="absolute -right-12 -top-12 h-64 w-64 rounded-full border-[40px] border-white/10" />
+        <div className="relative">
+          <p className="flex items-center gap-2 text-sm text-indigo-200">
+            <Sparkles size={17} /> YOUR EVENT HUB
+          </p>
+          <h2 className="mt-4 text-3xl font-bold sm:text-4xl">
+            Make every event count.
+          </h2>
+          <p className="mt-3 max-w-lg text-indigo-100">
+            Create memorable experiences and manage your entire event journey in
+            one workspace.
+          </p>
+        </div>
+      </section>
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {stats.map(([label, value, Icon, color]) => (
+          <div
+            key={label}
+            className={`${panel} transition hover:-translate-y-1 hover:shadow-lg`}
+          >
+            <div
+              className={`flex h-12 w-12 items-center justify-center rounded-xl ${color}`}
+            >
+              <Icon size={24} />
+            </div>
+            <p className="text-sm text-slate-500">{label}</p>
+            <p className="text-4xl font-bold tracking-tight text-slate-900">
+              {value}
+            </p>
           </div>
         ))}
       </div>
       {[
-        [
-          "Upcoming events",
-          data.events.filter((e) => new Date(e.eventDate) >= new Date()),
-        ],
-        [
-          "Past events",
-          data.events.filter((e) => new Date(e.eventDate) < new Date()),
-        ],
-      ].map(([k, items]) => (
-        <section className={panel} key={k}>
-          <h2 className="font-bold">{k}</h2>
+        ["Upcoming events", data.events.filter((e) => day(e) >= today)],
+        ["Past events", data.events.filter((e) => day(e) < today)],
+      ].map(([title, items]) => (
+        <section key={title} className={panel}>
+          <h2 className="text-xl font-bold text-slate-900">{title}</h2>
           {items.length ? (
-            items.map((e) => (
-              <Link
-                className="block text-indigo-600"
-                key={e._id}
-                to={"/dashboard/events/" + e._id}
-              >
-                {e.name}
-              </Link>
-            ))
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {items.map((e) => (
+                <EventCard key={e._id} event={e} />
+              ))}
+            </div>
           ) : (
-            <p>No events</p>
+            <Empty>No events to display.</Empty>
           )}
         </section>
       ))}
       <section className={panel}>
-        <h2 className="font-bold">Recent registrations</h2>
-        {data.recent.length
-          ? data.recent.map((r) => (
-              <p key={r._id}>
-                {r.email} — {r.registrationId}
-              </p>
-            ))
-          : "No registrations yet"}
+        <h2 className="text-xl font-bold text-slate-900">
+          Recent registrations
+        </h2>
+        {data.recent.length ? (
+          data.recent.map((r) => (
+            <div
+              key={r._id}
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 p-3"
+            >
+              <div className="rounded-xl bg-indigo-50 p-3 text-indigo-600">
+                <Users size={18} />
+              </div>
+              <div className="min-w-0">
+                <p className="break-all font-medium text-slate-800">
+                  {r.email}
+                </p>
+                <p className="text-xs text-slate-500">{r.registrationId}</p>
+              </div>
+            </div>
+          ))
+        ) : (
+          <Empty>No registrations yet.</Empty>
+        )}
       </section>
     </div>
   );
 }
 
-// Events
 export function Events() {
   const { data, error } = useLoad("/events");
+  const [query, setQuery] = useState("");
   if (!data) return <Wait error={error} />;
+  const items = data.filter((e) =>
+    e.name.toLowerCase().includes(query.toLowerCase()),
+  );
   return (
-    <div className="space-y-4">
-      <Link className={btn} to="/dashboard/events/new">
-        Create event
-      </Link>
-      <div className="grid md:grid-cols-2 gap-4">
-        {data.map((e) => (
-          <Link key={e._id} className={panel} to={"/dashboard/events/" + e._id}>
-            <h2 className="font-bold text-xl">{e.name}</h2>
-            <p>
-              {e.status} · {e.registeredCount}/{e.capacity} registered
-            </p>
+    <div className="space-y-6">
+      <PageHeader
+        title="Your events"
+        description="Create, organize and manage your events."
+        action={
+          <Link className={btn} to="/dashboard/events/new">
+            <Plus size={18} /> Create event
           </Link>
-        ))}
+        }
+      />
+      <div className="relative max-w-md">
+        <Search size={18} className="absolute left-4 top-3.5 text-slate-400" />
+        <input
+          aria-label="Search events"
+          className={inputStyle + " pl-11"}
+          placeholder="Search events..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
       </div>
-      {!data.length && <p>No events yet.</p>}
+      {items.length ? (
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {items.map((e) => (
+            <EventCard key={e._id} event={e} />
+          ))}
+        </div>
+      ) : (
+        <Empty>No matching events.</Empty>
+      )}
     </div>
   );
 }
@@ -274,7 +464,7 @@ function EventForm({ event, onSave }) {
           <Field key={k} label={l}>
             {k === "eventMode" ? (
               <select
-                className="form-input"
+                className={inputStyle}
                 value={v[k]}
                 onChange={(e) => change(k, e.target.value)}
               >
@@ -324,7 +514,10 @@ export function CreateEvent() {
   const nav = useNavigate();
   return (
     <>
-      <h1 className="text-2xl font-bold mb-4">Create event</h1>
+      <PageHeader
+        title="Create event"
+        description="Add your event details, schedule and branding."
+      />
       <EventForm
         onSave={async (v) => {
           const { data } = await api.post("/events", v);
@@ -343,17 +536,22 @@ function LandingView({ event, landing }) {
       className="space-y-5"
     >
       <header
-        className="rounded-xl p-6 text-white"
+        className="overflow-hidden rounded-3xl p-6 sm:p-10 text-white shadow-lg"
         style={{ background: landing?.theme?.primaryColor || "#4f46e5" }}
       >
         {event.banner && (
           <img
-            className="w-full max-h-80 object-cover rounded-lg mb-4"
+            alt="Event banner"
+            className="w-full max-h-80 object-cover rounded-2xl mb-6"
             src={event.banner}
           />
         )}
         {event.logo && (
-          <img className="w-16 h-16 object-contain" src={event.logo} />
+          <img
+            alt="Event logo"
+            className="mb-4 w-16 h-16 rounded-xl bg-white object-contain"
+            src={event.logo}
+          />
         )}
         <h1 className="text-3xl font-bold">{event.name}</h1>
         <p>{event.description}</p>
@@ -366,7 +564,13 @@ function LandingView({ event, landing }) {
         <section className={panel} key={i}>
           <h2 className="text-xl font-bold">{s.title}</h2>
           <p className="whitespace-pre-wrap">{s.content}</p>
-          {s.image && <img className="max-h-80 rounded-lg" src={s.image} />}
+          {s.image && (
+            <img
+              alt=""
+              className="max-h-80 w-full object-contain rounded-xl"
+              src={s.image}
+            />
+          )}
         </section>
       ))}
     </div>
@@ -408,7 +612,7 @@ function LandingEditor({ event, landing, save }) {
           </Field>
           <Field label="Font">
             <select
-              className="form-input"
+              className={inputStyle}
               value={v.theme.font}
               onChange={(e) =>
                 setV({ ...v, theme: { ...v.theme, font: e.target.value } })
@@ -425,7 +629,7 @@ function LandingEditor({ event, landing, save }) {
             <div className={panel} key={i}>
               <Input value={s.title} onChange={(x) => update(i, "title", x)} />
               <textarea
-                className="form-input"
+                className={inputStyle}
                 value={s.content}
                 onChange={(e) => update(i, "content", e.target.value)}
               />
@@ -436,10 +640,15 @@ function LandingEditor({ event, landing, save }) {
               />
               <Upload onChange={(x) => update(i, "image", x)} />
               <div className="flex gap-4">
-                <button disabled={!i} onClick={() => move(i, -1)}>
+                <button
+                  className="rounded-lg bg-slate-100 px-3 py-2 text-sm disabled:opacity-40"
+                  disabled={!i}
+                  onClick={() => move(i, -1)}
+                >
                   ↑ Up
                 </button>
                 <button
+                  className="rounded-lg bg-slate-100 px-3 py-2 text-sm disabled:opacity-40"
                   disabled={i === v.sections.length - 1}
                   onClick={() => move(i, 1)}
                 >
@@ -459,7 +668,7 @@ function LandingEditor({ event, landing, save }) {
             </div>
           ))}
           <select
-            className="form-input"
+            className={inputStyle}
             value=""
             onChange={(e) =>
               setV({
@@ -522,7 +731,7 @@ function FormEditor({ form, save }) {
             />
           </Field>
           <select
-            className="form-input"
+            className={inputStyle}
             disabled={f.name === "email"}
             value={f.type}
             onChange={(e) => update(i, "type", e.target.value)}
@@ -618,7 +827,11 @@ function TicketRow({ ticket, action, remove }) {
       <p>Registered: {ticket.registeredCount || 0}</p>
       <button className={btn}>Save ticket</button>{" "}
       {remove && (
-        <button type="button" onClick={remove}>
+        <button
+          className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600"
+          type="button"
+          onClick={remove}
+        >
           Delete
         </button>
       )}
@@ -650,12 +863,16 @@ export function EditEvent() {
   const { event, landing, form, tickets } = data;
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">{event.name}</h1>
+      <PageHeader
+        title={event.name}
+        description="Manage your event details, registration and publication."
+      />
       <p>
-        {event.status} · {event.registrationStatus} · {event.registeredCount}/
+        <Status>{event.status}</Status>{" "}
+        <Status>{event.registrationStatus}</Status> · {event.registeredCount}/
         {event.capacity} registered
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
         {[
           "Details",
           "Landing",
@@ -666,7 +883,11 @@ export function EditEvent() {
         ].map((t) => (
           <button
             key={t}
-            className={tab === t ? btn : "border rounded-lg px-4 py-2"}
+            className={
+              tab === t
+                ? btn
+                : "rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600"
+            }
             onClick={() => setTab(t)}
           >
             {t}
@@ -712,7 +933,7 @@ export function EditEvent() {
           <Link target="_blank" to={"/event/" + event.slug}>
             {location.origin}/event/{event.slug}
           </Link>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
             {[
               ["Publish", { status: "published" }],
               ["Unpublish", { status: "draft" }],
@@ -729,7 +950,7 @@ export function EditEvent() {
               </button>
             ))}
             <button
-              className="text-red-600"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 hover:bg-red-100"
               onClick={async () => {
                 if (!confirm("Delete this event permanently?")) return;
                 try {
@@ -808,7 +1029,7 @@ function Participants({ id, event, tickets }) {
       ))}
       <Input placeholder="Search participants" value={q} onChange={setQ} />
       <select
-        className="form-input"
+        className={inputStyle}
         value={ticket}
         onChange={(e) => setTicket(e.target.value)}
       >
@@ -824,8 +1045,11 @@ function Participants({ id, event, tickets }) {
         Export CSV
       </button>
       {rows.map((r) => (
-        <details key={r._id} className="border rounded p-3">
-          <summary>
+        <details
+          key={r._id}
+          className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700"
+        >
+          <summary className="cursor-pointer font-semibold text-slate-900">
             {r.participantData.fullName || r.email} — {r.ticketCategoryId?.name}
           </summary>
           <p>{r.registrationId}</p>
@@ -859,12 +1083,17 @@ export function PublicEvent() {
     tickets.some((t) => t.registeredCount < t.quantity);
   const set = (k, v) => setAnswers((a) => ({ ...a, [k]: v }));
   return (
-    <main className="max-w-4xl mx-auto p-4 space-y-6">
+    <main className="mx-auto min-h-screen max-w-5xl space-y-8 px-4 py-8 sm:px-8">
       <LandingView event={event} landing={landing} />
       {result ? (
         <section className={panel}>
-          <h2 className="text-xl font-bold">Registration confirmed!</h2>
-          <p>{result.registrationId}</p>
+          <CheckCircle2 size={48} className="mx-auto text-emerald-500" />
+          <h2 className="text-center text-2xl font-bold text-emerald-700">
+            Registration confirmed!
+          </h2>
+          <p className="rounded-xl bg-emerald-50 p-4 text-center font-mono font-semibold text-emerald-800">
+            {result.registrationId}
+          </p>
           <p>
             {result.emailSent
               ? "Confirmation email sent."
@@ -873,7 +1102,9 @@ export function PublicEvent() {
         </section>
       ) : (
         <section className={panel}>
-          <h2 className="text-xl font-bold">Free registration</h2>
+          <h2 className="flex items-center gap-3 text-2xl font-bold text-slate-900">
+            <Ticket className="text-indigo-600" /> Free registration
+          </h2>
           <p>{event.capacity - event.registeredCount} seats remaining</p>
           {!open ? (
             <p>Registration is closed.</p>
@@ -902,7 +1133,7 @@ export function PublicEvent() {
               <Field label="Ticket">
                 <select
                   required
-                  className="form-input"
+                  className={inputStyle}
                   value={ticket}
                   onChange={(e) => setTicket(e.target.value)}
                 >
@@ -923,14 +1154,14 @@ export function PublicEvent() {
                   {f.type === "textarea" ? (
                     <textarea
                       required={f.required}
-                      className="form-input"
+                      className={inputStyle}
                       value={answers[f.name] || ""}
                       onChange={(e) => set(f.name, e.target.value)}
                     />
                   ) : f.type === "dropdown" ? (
                     <select
                       required={f.required}
-                      className="form-input"
+                      className={inputStyle}
                       value={answers[f.name] || ""}
                       onChange={(e) => set(f.name, e.target.value)}
                     >

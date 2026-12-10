@@ -66,7 +66,7 @@ const uploadToCloudinary = (buffer) => {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
-        folder: "eventflow",
+        folder: "AddonEvent",
         resource_type: "image",
         allowed_formats: ["jpg", "jpeg", "png", "webp"],
       },

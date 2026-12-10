@@ -34,7 +34,7 @@ const sendConfirmation = async (email, event, id) => {
 
       to: email,
 
-      subject: "Registration Confirmed | EventFlow",
+      subject: "Registration Confirmed | AddonEvent",
 
       text: `
 Dear Participant,
@@ -50,7 +50,7 @@ Please keep your registration ID for future reference.
 Thank you for registering!
 
 Best Regards,
-EventFlow Team
+AddonEvent Team
       `.trim(),
     };
 
